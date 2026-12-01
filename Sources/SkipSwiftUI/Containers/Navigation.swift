@@ -441,9 +441,10 @@ extension View {
 }
 
 extension View {
-    @available(*, unavailable)
+    /// SkipUI lays columns out side by side at their preferred widths, as the balanced style does. `.automatic` and
+    /// `.balanced` are no-ops; `.prominentDetail` stays unavailable.
     nonisolated public func navigationSplitViewStyle<S>(_ style: S) -> some View where S : NavigationSplitViewStyle {
-        stubView()
+        return self
     }
 }
 
@@ -457,9 +458,8 @@ public struct AutomaticNavigationSplitViewStyle : NavigationSplitViewStyle {
 }
 
 extension NavigationSplitViewStyle where Self == AutomaticNavigationSplitViewStyle {
-    @available(*, unavailable)
     @MainActor @preconcurrency public static var automatic: AutomaticNavigationSplitViewStyle {
-        fatalError()
+        return AutomaticNavigationSplitViewStyle()
     }
 }
 
@@ -473,13 +473,13 @@ public struct BalancedNavigationSplitViewStyle : NavigationSplitViewStyle {
 }
 
 extension NavigationSplitViewStyle where Self == BalancedNavigationSplitViewStyle {
-    @available(*, unavailable)
     @MainActor @preconcurrency public static var balanced: BalancedNavigationSplitViewStyle {
-        fatalError()
+        return BalancedNavigationSplitViewStyle()
     }
 }
 
 public struct ProminentDetailNavigationSplitViewStyle : NavigationSplitViewStyle {
+    @available(*, unavailable)
     public init() {
     }
 
