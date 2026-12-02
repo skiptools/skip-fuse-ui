@@ -102,14 +102,14 @@ public struct ScrollGeometry : Equatable, Sendable {
     public var contentInsets = EdgeInsets()
     public var containerSize = CGSize()
 
-    @available(*, unavailable)
+    /// The content rectangle currently visible in the container.
     public var visibleRect: CGRect {
-        fatalError()
+        return CGRect(origin: contentOffset, size: containerSize)
     }
 
-    @available(*, unavailable)
+    /// The container's bounds in the content's coordinate space, which move with the content offset, as on iOS.
     public var bounds: CGRect {
-        fatalError()
+        return CGRect(origin: contentOffset, size: containerSize)
     }
 
     public init() {
@@ -120,6 +120,12 @@ public struct ScrollGeometry : Equatable, Sendable {
         self.contentSize = contentSize
         self.contentInsets = contentInsets
         self.containerSize = containerSize
+    }
+
+    /// SkipUI's `ScrollGeometry.bridgedValues`: content offset, content size, insets (top, leading, bottom, trailing),
+    /// and container size.
+    init(bridgedValues values: [Double]) {
+        self.init(contentOffset: CGPoint(x: values[0], y: values[1]), contentSize: CGSize(width: values[2], height: values[3]), contentInsets: EdgeInsets(top: values[4], leading: values[5], bottom: values[6], trailing: values[7]), containerSize: CGSize(width: values[8], height: values[9]))
     }
 }
 
@@ -652,6 +658,18 @@ extension View {
         }, set: {
             id.wrappedValue = $0.id?.base as? ID
         }), anchor: anchor)
+    }
+
+    /// Calls `action` when the value that `transform` derives from a scroll view's geometry changes.
+    nonisolated public func onScrollGeometryChange<T>(for type: T.Type, of transform: @escaping (ScrollGeometry) -> T, action: @escaping (_ oldValue: T, _ newValue: T) -> Void) -> some View where T : Equatable {
+        return ModifierView(target: self) {
+            $0.Java_viewOrEmpty.onScrollGeometryChange(bridgedTransform: { Java_swiftEquatable(for: transform(ScrollGeometry(bridgedValues: $0))) }, bridgedAction: { oldValue, newValue in
+                guard let oldValue = (oldValue as? SwiftEquatable)?.value as? T, let newValue = (newValue as? SwiftEquatable)?.value as? T else {
+                    return
+                }
+                action(oldValue, newValue)
+            })
+        }
     }
 
     nonisolated public func scrollTargetBehavior(_ behavior: some ScrollTargetBehavior) -> some View {
