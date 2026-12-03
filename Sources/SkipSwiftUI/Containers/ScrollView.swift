@@ -632,10 +632,13 @@ extension View {
     nonisolated public func scrollPosition(_ position: Binding<ScrollPosition>, anchor: UnitPoint? = nil) -> some View {
         return ModifierView(target: self) {
             $0.Java_viewOrEmpty.scrollPosition(getPosition: { position.wrappedValue.Java_scrollPosition }, onUserScroll: {
+                // the user's scrolling marks the position as theirs and keeps its anchor
                 var userPosition = ScrollPosition()
                 // The ID arrives as the SwiftHashable that ForEach bridged it as
                 let id = ($0 as? AnyHashable)?.base ?? $0
                 userPosition.id = (id as? SwiftHashable)?.base as? AnyHashable
+                userPosition.anchor = position.wrappedValue.anchor
+                userPosition.isPositionedByUser = true
                 position.wrappedValue = userPosition
             }, anchorX: anchor?.x, anchorY: anchor?.y)
         }
