@@ -85,14 +85,16 @@ public struct ScrollDismissesKeyboardMode : Hashable, Sendable {
 }
 
 public struct ScrollEdgeEffectStyle : Hashable, Sendable {
+    let identifier: Int // For bridging
+
     public static var automatic: ScrollEdgeEffectStyle {
-        return ScrollEdgeEffectStyle()
+        return ScrollEdgeEffectStyle(identifier: 0) // For bridging
     }
     public static var hard: ScrollEdgeEffectStyle {
-        return ScrollEdgeEffectStyle()
+        return ScrollEdgeEffectStyle(identifier: 1) // For bridging
     }
     public static var soft: ScrollEdgeEffectStyle {
-        return ScrollEdgeEffectStyle()
+        return ScrollEdgeEffectStyle(identifier: 2) // For bridging
     }
 }
 
@@ -604,6 +606,18 @@ extension View {
     nonisolated public func scrollDisabled(_ disabled: Bool) -> some View {
         return ModifierView(target: self) {
             $0.Java_viewOrEmpty.scrollDisabled(disabled)
+        }
+    }
+
+    nonisolated public func scrollEdgeEffectHidden(_ hidden: Bool = true, for edges: Edge.Set = .all) -> some View {
+        return ModifierView(target: self) {
+            $0.Java_viewOrEmpty.scrollEdgeEffectHidden(hidden, bridgedEdges: Int(edges.rawValue))
+        }
+    }
+
+    nonisolated public func scrollEdgeEffectStyle(_ style: ScrollEdgeEffectStyle?, for edges: Edge.Set) -> some View {
+        return ModifierView(target: self) {
+            $0.Java_viewOrEmpty.scrollEdgeEffectStyle(bridgedStyle: style?.identifier, bridgedEdges: Int(edges.rawValue))
         }
     }
 
