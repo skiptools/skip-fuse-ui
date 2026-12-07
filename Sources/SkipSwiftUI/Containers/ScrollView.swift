@@ -101,13 +101,17 @@ public struct ScrollGeometry : Equatable, Sendable {
     public var contentSize = CGSize()
     public var contentInsets = EdgeInsets()
     public var containerSize = CGSize()
+    /// The scroll view's full size when its container already includes the insets, as a `List`'s does on iOS.
+    var visibleSize: CGSize?
 
-    /// The content rectangle currently visible in the container.
+    /// The visible region of the content, which is the scroll view's full size, including the space beneath the insets.
+    /// As on iOS, a `ScrollView`'s container leaves out its insets, while a `List`'s is its full size.
     public var visibleRect: CGRect {
-        return CGRect(origin: contentOffset, size: containerSize)
+        let size = visibleSize ?? CGSize(width: containerSize.width + contentInsets.leading + contentInsets.trailing, height: containerSize.height + contentInsets.top + contentInsets.bottom)
+        return CGRect(origin: contentOffset, size: size)
     }
 
-    /// The container's bounds in the content's coordinate space, which move with the content offset, as on iOS.
+    /// The container at the content offset, as on iOS.
     public var bounds: CGRect {
         return CGRect(origin: contentOffset, size: containerSize)
     }
@@ -123,9 +127,13 @@ public struct ScrollGeometry : Equatable, Sendable {
     }
 
     /// SkipUI's `ScrollGeometry.bridgedValues`: content offset, content size, insets (top, leading, bottom, trailing),
-    /// and container size.
+    /// container size, and visible size.
     init(bridgedValues values: [Double]) {
         self.init(contentOffset: CGPoint(x: values[0], y: values[1]), contentSize: CGSize(width: values[2], height: values[3]), contentInsets: EdgeInsets(top: values[4], leading: values[5], bottom: values[6], trailing: values[7]), containerSize: CGSize(width: values[8], height: values[9]))
+        let visibleSize = CGSize(width: values[10], height: values[11])
+        if visibleSize != visibleRect.size {
+            self.visibleSize = visibleSize
+        }
     }
 }
 
