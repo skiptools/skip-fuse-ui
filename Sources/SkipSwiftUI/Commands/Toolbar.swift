@@ -297,6 +297,7 @@ public struct ToolbarItemPlacement : Sendable {
     public static let subtitle = ToolbarItemPlacement(identifier: 17) // For bridging
     @available(*, unavailable)
     public static let largeSubtitle = ToolbarItemPlacement(identifier: 18) // For bridging
+    public static let topBarPinnedTrailing = ToolbarItemPlacement(identifier: 19) // For bridging
 
     let identifier: Int // For bridging
 

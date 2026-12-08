@@ -16,3 +16,15 @@ jobs:
     uses: skiptools/actions/.github/workflows/skip-framework.yml@v1
     with:
       runs-on: "['macos-26']"
+      run-android-tests: false
+  android-emulator:
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    permissions:
+      contents: read
+    uses: skiptools/actions/.github/workflows/skip-framework.yml@v1
+    with:
+      runs-on: "['ubuntu-24.04']"
+      run-android-native-build: 'false'
+      run-local-tests: false
+      run-export: false
+      emulator-host-build: 'transpile'
