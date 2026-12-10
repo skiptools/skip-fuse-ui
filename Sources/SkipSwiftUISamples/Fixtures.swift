@@ -286,3 +286,91 @@ public struct AndroidEquatableIdentityTestFixture: View {
         }
     }
 }
+
+final class EnvironmentReprovideObject {
+    let name: String
+
+    init(name: String) {
+        self.name = name
+    }
+}
+
+final class EnvironmentReprovideCounter {
+    var count = 0
+}
+
+struct EnvironmentReprovideObjectKey : EnvironmentKey {
+    static var defaultValue: EnvironmentReprovideObject? { nil }
+}
+
+struct EnvironmentReprovideNumberKey : EnvironmentKey {
+    static var defaultValue: Int { 0 }
+}
+
+extension EnvironmentValues {
+    var reprovideObject: EnvironmentReprovideObject? {
+        get { self[EnvironmentReprovideObjectKey.self] }
+        set { self[EnvironmentReprovideObjectKey.self] = newValue }
+    }
+
+    var reprovideNumber: Int {
+        get { self[EnvironmentReprovideNumberKey.self] }
+        set { self[EnvironmentReprovideNumberKey.self] = newValue }
+    }
+}
+
+/// Re-evaluates a view that provides an object and a `Hashable` value to the environment, and
+/// swaps each value back and forth. The reader sits in its own composition, so only an environment
+/// change re-evaluates it.
+public struct EnvironmentReprovideTestFixture: View {
+    @State var ticks = 0
+    @State var objectA = EnvironmentReprovideObject(name: "a")
+    @State var objectB = EnvironmentReprovideObject(name: "b")
+    @State var usesObjectB = false
+    @State var number = 1
+    @State var evaluations = EnvironmentReprovideCounter()
+
+    public init() {
+    }
+
+    public var body: some View {
+        VStack {
+            Text("\(ticks)")
+                .accessibilityIdentifier("reprovide-ticks")
+            EnvironmentReprovideReader(evaluations: evaluations)
+                .androidCompositionBoundary(id: "reprovide-reader")
+            Button("tick") {
+                ticks += 1
+            }
+            .accessibilityIdentifier("reprovide-tick-button")
+            Button("swap object") {
+                usesObjectB.toggle()
+            }
+            .accessibilityIdentifier("reprovide-object-button")
+            Button("swap number") {
+                number = number == 1 ? 2 : 1
+            }
+            .accessibilityIdentifier("reprovide-number-button")
+        }
+        .environment(\.reprovideObject, usesObjectB ? objectB : objectA)
+        .environment(\.reprovideNumber, number)
+    }
+}
+
+struct EnvironmentReprovideReader: View {
+    @Environment(\.reprovideObject) var object
+    @Environment(\.reprovideNumber) var number
+    let evaluations: EnvironmentReprovideCounter
+
+    var body: some View {
+        let _ = evaluations.count += 1
+        VStack {
+            Text(object?.name ?? "none")
+                .accessibilityIdentifier("reprovide-object")
+            Text("\(number)")
+                .accessibilityIdentifier("reprovide-number")
+            Text("\(evaluations.count)")
+                .accessibilityIdentifier("reprovide-evaluations")
+        }
+    }
+}

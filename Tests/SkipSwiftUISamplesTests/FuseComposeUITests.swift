@@ -607,6 +607,57 @@ final class FuseComposeUITests: XCTestCase {
     }
     #endif
 
+    /// Re-providing unchanged custom environment values must not invalidate their readers, and
+    /// changing them, including back to an earlier value, must update the readers.
+    func testUnchangedEnvironmentValuesDoNotInvalidateReaders() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            EnvironmentReprovideTestFixture().Compose()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reprovide-object").assertTextEquals("a")
+        composeRule.onNodeWithTag("reprovide-number").assertTextEquals("1")
+        let evaluations = text(ofTag: "reprovide-evaluations")
+
+        for _ in 0..<3 {
+            composeRule.onNodeWithTag("reprovide-tick-button").performClick()
+            composeRule.waitForIdle()
+        }
+        composeRule.onNodeWithTag("reprovide-ticks").assertTextEquals("3")
+        composeRule.onNodeWithTag("reprovide-evaluations").assertTextEquals(evaluations)
+
+        composeRule.onNodeWithTag("reprovide-object-button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reprovide-object").assertTextEquals("b")
+        composeRule.onNodeWithTag("reprovide-object-button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reprovide-object").assertTextEquals("a")
+
+        composeRule.onNodeWithTag("reprovide-number-button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reprovide-number").assertTextEquals("2")
+        composeRule.onNodeWithTag("reprovide-number-button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reprovide-number").assertTextEquals("1")
+
+        let swappedEvaluations = text(ofTag: "reprovide-evaluations")
+        composeRule.onNodeWithTag("reprovide-tick-button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reprovide-ticks").assertTextEquals("4")
+        composeRule.onNodeWithTag("reprovide-evaluations").assertTextEquals(swappedEvaluations)
+        #endif
+    }
+
+    #if SKIP
+    private func text(ofTag tag: String) -> String {
+        // SKIP REPLACE: return composeRule.onNodeWithTag(tag).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString { it.text }
+        return ""
+    }
+    #endif
+
     /// A plain toggle with no withAnimation must land at the target without interpolation.
     func testPlainToggleSnaps() throws {
         #if !SKIP
