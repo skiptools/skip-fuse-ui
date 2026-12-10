@@ -227,6 +227,37 @@ final class FuseComposeUITests: XCTestCase {
         #endif
     }
 
+    /// A branch swap hands the new branch's `onChange` / `onGeometryChange` the old branch's
+    /// remembered value, of another type: it must read as a first appearance, not abort.
+    func testChangeCallbacksSurviveBranchTypeSwap() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            ChangeCallbackTypeSwapTestFixture().Compose()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("change-calls").assertTextEquals("0")
+        composeRule.onNodeWithTag("initial-calls").assertTextEquals("1")
+
+        composeRule.onNodeWithTag("flip-button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("change-calls").assertTextEquals("0")
+        composeRule.onNodeWithTag("initial-calls").assertTextEquals("2")
+
+        composeRule.onNodeWithTag("increment-button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("change-calls").assertTextEquals("1")
+        composeRule.onNodeWithTag("initial-calls").assertTextEquals("3")
+
+        composeRule.onNodeWithTag("flip-button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("change-calls").assertTextEquals("1")
+        composeRule.onNodeWithTag("initial-calls").assertTextEquals("4")
+        #endif
+    }
+
     /// A bridged `Identifiable & Equatable` override must compare its complete Swift value rather
     /// than collapsing to its stable ID.
     func testAndroidEquatablePreservesSwiftEqualityBeyondIdentifiableID() throws {

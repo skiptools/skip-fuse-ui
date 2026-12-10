@@ -261,6 +261,50 @@ public struct ConditionalContentTestFixture: View {
     }
 }
 
+/// Swaps branches whose `onChange` / `onGeometryChange` track different types at the same
+/// position: the swapped-in modifier inherits the other branch's remembered value.
+public struct ChangeCallbackTypeSwapTestFixture: View {
+    @State var flipped = false
+    @State var count = 0
+    @State var changeCalls = 0
+    @State var initialCalls = 0
+
+    public init() {
+    }
+
+    public var body: some View {
+        VStack {
+            if flipped {
+                Text("int").onChange(of: count) { changeCalls += 1 }
+            } else {
+                Text("string").onChange(of: "\(count)") { changeCalls += 1 }
+            }
+            if flipped {
+                Text("initial int").onChange(of: count, initial: true) { initialCalls += 1 }
+            } else {
+                Text("initial string").onChange(of: "\(count)", initial: true) { initialCalls += 1 }
+            }
+            if flipped {
+                Text("width").onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in }
+            } else {
+                Text("has width").onGeometryChange(for: Bool.self) { $0.size.width > 0 } action: { _ in }
+            }
+            Text("\(changeCalls)")
+                .accessibilityIdentifier("change-calls")
+            Text("\(initialCalls)")
+                .accessibilityIdentifier("initial-calls")
+            Button("flip") {
+                flipped.toggle()
+            }
+            .accessibilityIdentifier("flip-button")
+            Button("increment") {
+                count += 1
+            }
+            .accessibilityIdentifier("increment-button")
+        }
+    }
+}
+
 /// Verifies that `androidEquatable` preserves full Swift equality when an `Identifiable` value
 /// changes without changing its ID.
 public struct AndroidEquatableIdentityTestFixture: View {
