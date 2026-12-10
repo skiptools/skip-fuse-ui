@@ -580,11 +580,13 @@ extension EnvironmentValues {
     }
 
     public var horizontalSizeClass: UserInterfaceSizeClass? {
-        fatalError("Read via @Environment property wrapper")
+        get { fatalError("Read via @Environment property wrapper") }
+        set { fatalError("Set via .environment(_:_:) View modifier") }
     }
 
     public var verticalSizeClass: UserInterfaceSizeClass? {
-        fatalError("Read via @Environment property wrapper")
+        get { fatalError("Read via @Environment property wrapper") }
+        set { fatalError("Set via .environment(_:_:) View modifier") }
     }
 }
 
