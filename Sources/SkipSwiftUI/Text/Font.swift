@@ -239,6 +239,33 @@ extension Font {
 }
 
 extension Font {
+    /// How text sizes follow the person's font size setting (Settings › Display › Font size).
+    /// This is Android only: on Apple platforms text follows Dynamic Type, so guard uses with
+    /// `#if os(Android)`.
+    public enum Scaling : Int, Hashable, Sendable {
+        /// Every size is in sp, which Android enlarges by its font scale, along a curve for
+        /// larger sizes. The default.
+        case compose = 0 // For bridging
+        /// As SwiftUI's Dynamic Type: the font scale chooses the matching iOS text size; the text
+        /// styles and fonts relative to them, including `Font.custom(_:size:)`, take the sizes iOS
+        /// gives them there; and `Font.system(size:)` and `Font.custom(_:fixedSize:)` keep their
+        /// size. `ScaledMetric` values scale with their text style in the same way.
+        case dynamicType = 1 // For bridging
+    }
+
+    /// How text sizes follow the person's font size setting. Set it once, before the first text
+    /// is drawn, such as in the app's `init`.
+    public static var scaling: Font.Scaling {
+        get {
+            return Font.Scaling(rawValue: SkipUI.Font.bridgedScaling()) ?? .compose
+        }
+        set {
+            SkipUI.Font.setScaling(bridgedValue: newValue.rawValue)
+        }
+    }
+}
+
+extension Font {
     @available(*, unavailable)
     public static var `default`: Font {
         fatalError()
