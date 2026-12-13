@@ -33,6 +33,24 @@ import XCTest
         XCTAssertNil(StateProvenance.currentAnimation)
     }
 
+    func testBridgedAccessesOffTheOwningThreadAreIgnored() async {
+        StateProvenance.pushAnimation(.linear(duration: 1))
+        defer { StateProvenance.popAnimation() }
+
+        // On the owning thread a bridged write is stamped and its read joins the cursor.
+        nonisolated(unsafe) let stamp = StateProvenance.bridgedWriteToken()
+        XCTAssertNotNil(stamp)
+
+        // Off it, a write carries no stamp and a read records nothing.
+        let stampedOffThread = await Task.detached { StateProvenance.bridgedWriteToken() != nil }.value
+        XCTAssertFalse(stampedOffThread)
+        await Task.detached { StateProvenance.recordBridgedRead(stamp) }.value
+        XCTAssertNil(StateProvenance.capture().animation)
+
+        StateProvenance.recordBridgedRead(stamp)
+        XCTAssertNotNil(StateProvenance.capture().animation)
+    }
+
     func testStateBoxStampsAndReportsProvenance() {
         let box = BridgedStateBox(0, comparator: { $0 == $1 })
 
