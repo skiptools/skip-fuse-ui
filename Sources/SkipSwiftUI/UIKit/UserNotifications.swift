@@ -93,8 +93,13 @@ public final class UNUserNotificationCenter {
         try await SkipUI.UNUserNotificationCenter.current().add(request.Java_request)
     }
 
-    public func pendingNotificationRequests() async -> [Any /* UNNotificationRequest */] {
-        await SkipUI.UNUserNotificationCenter.current().pendingNotificationRequests()
+    /// SkipUI's requests arrive as its own `UNNotificationRequest` projections, which are converted here
+    /// so that callers receive this module's type, as UserNotifications returns them on iOS.
+    public func pendingNotificationRequests() async -> [UNNotificationRequest] {
+        let requests = await SkipUI.UNUserNotificationCenter.current().pendingNotificationRequests()
+        return requests.compactMap { request in
+            (request as? SkipUI.UNNotificationRequest).map { UNNotificationRequest(Java_request: $0) }
+        }
     }
 
     public func removePendingNotificationRequests(withIdentifiers: [String]) {
@@ -105,8 +110,11 @@ public final class UNUserNotificationCenter {
         SkipUI.UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
     }
 
-    public func deliveredNotifications() async -> [Any /* UNNotification */] {
-        await SkipUI.UNUserNotificationCenter.current().deliveredNotifications()
+    public func deliveredNotifications() async -> [UNNotification] {
+        let notifications = await SkipUI.UNUserNotificationCenter.current().deliveredNotifications()
+        return notifications.compactMap { notification in
+            (notification as? SkipUI.UNNotification).map { UNNotification(Java_notification: $0) }
+        }
     }
 
     public func removeDeliveredNotifications(withIdentifiers: [String]) {
@@ -192,7 +200,13 @@ public final class UNNotificationRequest: @unchecked Sendable {
     init(Java_request: SkipUI.UNNotificationRequest) {
         self.identifier = Java_request.identifier
         self.content = UNNotificationContent(Java_content: Java_request.content)
-        self.trigger = UNPushNotificationTrigger(repeats: false)
+        if let trigger = Java_request.bridgedTimeIntervalTrigger {
+            self.trigger = UNTimeIntervalNotificationTrigger(Java_trigger: trigger)
+        } else if let trigger = Java_request.bridgedCalendarTrigger {
+            self.trigger = UNCalendarNotificationTrigger(Java_trigger: trigger)
+        } else {
+            self.trigger = UNPushNotificationTrigger(repeats: false)
+        }
     }
 
     var Java_request: SkipUI.UNNotificationRequest {
@@ -252,6 +266,7 @@ public class UNNotificationContent {
     public internal(set) var summaryArgument: String
     public internal(set) var summaryArgumentCount: Int
     public internal(set) var filterCriteria: String?
+    public internal(set) var interruptionLevel: UNNotificationInterruptionLevel = .active
 
     public init(title: String = "", subtitle: String = "", body: String = "", badge: Int? = nil, sound: UNNotificationSound? = UNNotificationSound.default, launchImageName: String = "", userInfo: [AnyHashable: Any] = [:], attachments: [UNNotificationAttachment] = [], categoryIdentifier: String = "", threadIdentifier: String = "", targetContentIdentifier: String? = nil, summaryArgument: String = "", summaryArgumentCount: Int = 0, filterCriteria: String? = nil) {
         self.title = title
@@ -285,10 +300,13 @@ public class UNNotificationContent {
         self.summaryArgument = Java_content.summaryArgument
         self.summaryArgumentCount = Java_content.summaryArgumentCount
         self.filterCriteria = Java_content.filterCriteria
+        self.interruptionLevel = UNNotificationInterruptionLevel(rawValue: UInt(Java_content.bridgedInterruptionLevel)) ?? .active
     }
 
     var Java_content: SkipUI.UNNotificationContent {
-        return SkipUI.UNNotificationContent.bridgedContent(title: title, subtitle: subtitle, body: body, badge: badge, sound: sound?.Java_sound, launchImageName: launchImageName, userInfo: userInfo, attachments: attachments.map(\.Java_attachment), categoryIdentifier: categoryIdentifier, threadIdentifier: threadIdentifier, targetContentIdentifier: targetContentIdentifier, summaryArgument: summaryArgument, summaryArgumentCount: summaryArgumentCount, filterCriteria: filterCriteria)
+        let content = SkipUI.UNNotificationContent.bridgedContent(title: title, subtitle: subtitle, body: body, badge: badge, sound: sound?.Java_sound, launchImageName: launchImageName, userInfo: userInfo, attachments: attachments.map(\.Java_attachment), categoryIdentifier: categoryIdentifier, threadIdentifier: threadIdentifier, targetContentIdentifier: targetContentIdentifier, summaryArgument: summaryArgument, summaryArgumentCount: summaryArgumentCount, filterCriteria: filterCriteria)
+        content.bridgedInterruptionLevel = Int(interruptionLevel.rawValue)
+        return content
     }
 }
 
@@ -349,6 +367,17 @@ public final class UNMutableNotificationContent : UNNotificationContent {
         get { super.filterCriteria }
         set { super.filterCriteria = newValue }
     }
+    public override var interruptionLevel: UNNotificationInterruptionLevel {
+        get { super.interruptionLevel }
+        set { super.interruptionLevel = newValue }
+    }
+}
+
+public enum UNNotificationInterruptionLevel : UInt, Sendable {
+    case passive = 0
+    case active = 1
+    case timeSensitive = 2
+    case critical = 3
 }
 
 public final class UNNotificationSound {
@@ -446,14 +475,18 @@ public class UNNotificationTrigger {
 
 public final class UNTimeIntervalNotificationTrigger: UNNotificationTrigger {
     public let timeInterval: TimeInterval
+    /// The date a pending request fires, as SkipUI saved it when the request was scheduled.
+    private let fireDate: Date?
 
     public init(timeInterval: TimeInterval, repeats: Bool) {
         self.timeInterval = timeInterval
+        self.fireDate = nil
         super.init(repeats: repeats)
     }
 
     init(Java_trigger: SkipUI.UNTimeIntervalNotificationTrigger) {
         self.timeInterval = Java_trigger.timeInterval
+        self.fireDate = Java_trigger.bridgedFireDate
         super.init(Java_trigger: Java_trigger)
     }
 
@@ -462,25 +495,68 @@ public final class UNTimeIntervalNotificationTrigger: UNNotificationTrigger {
     }
 
     public func nextTriggerDate() -> Date? {
-        return Java_trigger.nextTriggerDate()
+        let now = Date()
+        guard let fireDate else {
+            return now.addingTimeInterval(timeInterval)
+        }
+        guard repeats, timeInterval > 0, fireDate <= now else {
+            return fireDate
+        }
+        let periods = (now.timeIntervalSince(fireDate) / timeInterval).rounded(.down) + 1
+        return fireDate.addingTimeInterval(periods * timeInterval)
     }
 }
 
 public final class UNCalendarNotificationTrigger: UNNotificationTrigger {
-    public let dateComponents: Any /* DateComponents */
+    public let dateComponents: DateComponents
 
-    public init(dateMatching dateComponents: Any /* DateComponents */, repeats: Bool) {
+    public init(dateMatching dateComponents: DateComponents, repeats: Bool) {
         self.dateComponents = dateComponents
         super.init(repeats: repeats)
     }
 
-    init(Java_request: SkipUI.UNCalendarNotificationTrigger) {
-        self.dateComponents = Java_request.dateComponents
-        super.init(repeats: false)
+    init(Java_trigger: SkipUI.UNCalendarNotificationTrigger) {
+        var dateComponents = DateComponents()
+        let values = Java_trigger.bridgedComponents
+        if let identifier = Java_trigger.bridgedTimeZoneIdentifier {
+            dateComponents.timeZone = TimeZone(identifier: identifier)
+        }
+        dateComponents.era = values["era"]
+        dateComponents.year = values["year"]
+        dateComponents.month = values["month"]
+        dateComponents.day = values["day"]
+        dateComponents.hour = values["hour"]
+        dateComponents.minute = values["minute"]
+        dateComponents.second = values["second"]
+        dateComponents.nanosecond = values["nanosecond"]
+        dateComponents.weekday = values["weekday"]
+        dateComponents.weekdayOrdinal = values["weekdayOrdinal"]
+        dateComponents.quarter = values["quarter"]
+        dateComponents.weekOfMonth = values["weekOfMonth"]
+        dateComponents.weekOfYear = values["weekOfYear"]
+        dateComponents.yearForWeekOfYear = values["yearForWeekOfYear"]
+        self.dateComponents = dateComponents
+        super.init(Java_trigger: Java_trigger)
     }
 
+    /// The components cross the bridge by name, each as an `Int`: a `DateComponents` value cannot reach Kotlin.
     override var Java_trigger: SkipUI.UNCalendarNotificationTrigger {
-        return SkipUI.UNCalendarNotificationTrigger(dateMatching: dateComponents as! DateComponents, repeats: repeats)
+        var values: [String: Int] = [:]
+        values["era"] = dateComponents.era
+        values["year"] = dateComponents.year
+        values["month"] = dateComponents.month
+        values["day"] = dateComponents.day
+        values["hour"] = dateComponents.hour
+        values["minute"] = dateComponents.minute
+        values["second"] = dateComponents.second
+        values["nanosecond"] = dateComponents.nanosecond
+        values["weekday"] = dateComponents.weekday
+        values["weekdayOrdinal"] = dateComponents.weekdayOrdinal
+        values["quarter"] = dateComponents.quarter
+        values["weekOfMonth"] = dateComponents.weekOfMonth
+        values["weekOfYear"] = dateComponents.weekOfYear
+        values["yearForWeekOfYear"] = dateComponents.yearForWeekOfYear
+        return SkipUI.UNCalendarNotificationTrigger.bridgedTrigger(components: values, timeZoneIdentifier: dateComponents.timeZone?.identifier, repeats: repeats)
     }
 
     public func nextTriggerDate() -> Date? {
