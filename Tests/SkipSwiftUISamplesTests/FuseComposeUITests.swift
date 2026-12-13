@@ -65,6 +65,20 @@ final class FuseComposeUITests: XCTestCase {
         }
     }
 
+    /// A native path's elements come back across the bridge, including a path combined by Android's operations.
+    func testPathElementsCrossTheBridge() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            PathElementsFixture().Compose()
+        }
+        composeRule.onNodeWithTag("path-drawn").assertTextEquals("M0,0 L10,0 Q20,0 20,10 C20,20 10,20 0,20 Z")
+        composeRule.onNodeWithTag("path-combined").assertTextEquals("1 contour, 8 corners")
+        #endif
+    }
+
     /// Smoke test: a bridged native view renders into the Compose tree at all.
     func testNativeViewRenders() throws {
         #if !SKIP
