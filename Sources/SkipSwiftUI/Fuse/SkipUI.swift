@@ -8,6 +8,9 @@ import SkipBridge
 @_exported import protocol SkipUI.ToolbarContent
 @_exported import protocol SkipUI.View
 @_exported import protocol SkipUI.ViewModifier
+#if os(Android)
+@_exported import struct SkipUI.Material3ProgressIndicatorOptions
+#endif
 
 /// The base protocol for compiled `Views` to bridge to their corresponding `skip.ui.View` implementations.
 public protocol SkipUIBridging : JObjectConvertible {
