@@ -22,7 +22,7 @@ final class SkipSwiftUITests: XCTestCase {
     func testWheelPickerStyleBridgesToSkipUI() throws {
         // 5 is SkipUI's `PickerStyle.wheel`.
         XCTAssertEqual(WheelPickerStyle().identifier, 5)
-        XCTAssertEqual(PickerStyle.wheel.identifier, 5)
+        XCTAssertEqual(WheelPickerStyle.wheel.identifier, 5)
     }
 
     func testTypedEnvironmentKeyPathsRemainAvailable() throws {
