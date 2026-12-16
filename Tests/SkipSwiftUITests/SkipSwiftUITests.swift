@@ -19,6 +19,12 @@ final class SkipSwiftUITests: XCTestCase {
         XCTAssertTrue(AccessibilityTraits([.isButton, .isHeader]).contains(.isButton))
     }
 
+    func testWheelPickerStyleBridgesToSkipUI() throws {
+        // 5 is SkipUI's `PickerStyle.wheel`.
+        XCTAssertEqual(WheelPickerStyle().identifier, 5)
+        XCTAssertEqual(PickerStyle.wheel.identifier, 5)
+    }
+
     func testTypedEnvironmentKeyPathsRemainAvailable() throws {
         let legibilityWeightKeyPath: WritableKeyPath<EnvironmentValues, LegibilityWeight?> = \.legibilityWeight
         let colorSchemeContrastKeyPath: WritableKeyPath<EnvironmentValues, ColorSchemeContrast> = \.colorSchemeContrast

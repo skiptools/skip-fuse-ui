@@ -301,7 +301,6 @@ extension PickerStyle where Self == NavigationLinkPickerStyle {
 }
 
 public struct WheelPickerStyle : PickerStyle {
-    @available(*, unavailable)
     public init() {
     }
 
@@ -309,9 +308,8 @@ public struct WheelPickerStyle : PickerStyle {
 }
 
 extension PickerStyle where Self == WheelPickerStyle {
-    @available(*, unavailable)
     public static var wheel: WheelPickerStyle {
-        fatalError()
+        return WheelPickerStyle()
     }
 }
 
