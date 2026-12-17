@@ -1,5 +1,4 @@
 // Copyright 2025–2026 Skip
-// SPDX-License-Identifier: MPL-2.0
 #if !ROBOLECTRIC && canImport(CoreGraphics)
 import CoreGraphics
 #endif
@@ -71,6 +70,8 @@ extension EnvironmentValues {
             return rawValue == nil ? nil : UserInterfaceSizeClass(rawValue: rawValue!) ?? .regular
         case "isEnabled":
             return bridgedValue as? Bool != false
+        case "isPresented":
+            return bridgedValue as? Bool == true
         case "isSearching":
             return bridgedValue as? Bool == true
         case "layoutDirection":
@@ -163,6 +164,8 @@ extension EnvironmentValues {
             return (value as? UserInterfaceSizeClass)?.rawValue
         case "isEnabled":
             return value as? Bool != false
+        case "isPresented":
+            return value as? Bool == true
         case "isSearching":
             return value as? Bool == true
         case "layoutDirection":
@@ -248,6 +251,7 @@ extension EnvironmentValues {
         keys[\EnvironmentValues.font] = "font"
         keys[\EnvironmentValues.horizontalSizeClass] = "horizontalSizeClass"
         keys[\EnvironmentValues.isEnabled] = "isEnabled"
+        keys[\EnvironmentValues.isPresented] = "isPresented"
         keys[\EnvironmentValues.isSearching] = "isSearching"
         keys[\EnvironmentValues.layoutDirection] = "layoutDirection"
         keys[\EnvironmentValues.lineLimit] = "lineLimit"
@@ -576,11 +580,13 @@ extension EnvironmentValues {
     }
 
     public var horizontalSizeClass: UserInterfaceSizeClass? {
-        fatalError("Read via @Environment property wrapper")
+        get { fatalError("Read via @Environment property wrapper") }
+        set { fatalError("Set via .environment(_:_:) View modifier") }
     }
 
     public var verticalSizeClass: UserInterfaceSizeClass? {
-        fatalError("Read via @Environment property wrapper")
+        get { fatalError("Read via @Environment property wrapper") }
+        set { fatalError("Set via .environment(_:_:) View modifier") }
     }
 }
 
@@ -663,7 +669,6 @@ extension EnvironmentValues {
         get { fatalError("Read via @Environment property wrapper") }
     }
 
-    @available(*, unavailable)
     public var isPresented: Bool {
         get { fatalError("Read via @Environment property wrapper") }
     }
