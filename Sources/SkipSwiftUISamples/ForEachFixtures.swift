@@ -120,3 +120,26 @@ public struct ForEachSliceDeleteTestFixture: View {
         }
     }
 }
+
+/// Sample: a List over a range that starts at 5, whose onDelete records the offsets it receives.
+public struct ForEachRangeDeleteTestFixture: View {
+    @State var deleted = "none"
+
+    public init() {
+    }
+
+    public var body: some View {
+        VStack {
+            Text("deleted: \(deleted)")
+                .accessibilityIdentifier("range-delete-log")
+            List {
+                ForEach(5..<10) { number in
+                    Text("row \(number)")
+                }
+                .onDelete { offsets in
+                    deleted = offsets.map { String($0) }.joined(separator: ",")
+                }
+            }
+        }
+    }
+}

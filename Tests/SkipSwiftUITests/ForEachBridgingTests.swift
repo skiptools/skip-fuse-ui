@@ -68,6 +68,24 @@ final class ForEachBridgingTests: XCTestCase {
         XCTAssertEqual(try renderedElements(forEach) { rendered }, [5, 6, 7, 8, 9])
     }
 
+    func testRangeNotStartingAtZeroPassesDeleteAndMoveOffsetsThrough() throws {
+        var deleted: [IndexSet] = []
+        var moved: [(IndexSet, Int)] = []
+        let native = SkipSwiftUI.ForEach(5..<10) { _ in SkipSwiftUI.EmptyView() }
+            .onDelete { deleted.append($0) }
+            .onMove { moved.append(($0, $1)) }
+        let forEach = try XCTUnwrap((native as? SkipUIBridging)?.Java_view as? SkipUI.ForEach)
+        XCTAssertEqual(try positions(forEach), [5, 6, 7, 8, 9])
+
+        // SkipUI reports the row showing 6 as offset 1, and the action receives that offset: the
+        // range's lower bound shifts the row indices SkipUI walks, never the offsets it reports.
+        try XCTUnwrap(forEach.onDeleteAction)(IndexSet(integer: 1))
+        XCTAssertEqual(deleted, [IndexSet(integer: 1)])
+        try XCTUnwrap(forEach.onMoveAction)(IndexSet(integer: 4), 0)
+        XCTAssertEqual(moved.map(\.0), [IndexSet(integer: 4)])
+        XCTAssertEqual(moved.map(\.1), [0])
+    }
+
     func testClosedRange() throws {
         var rendered: [Int] = []
         let forEach = try bridged(SkipSwiftUI.ForEach(1...3, id: \.self) { rendered.append($0); return SkipSwiftUI.EmptyView() })

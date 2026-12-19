@@ -731,6 +731,23 @@ final class FuseComposeUITests: XCTestCase {
         #endif
     }
 
+    /// Swiping to delete a row of a range that starts at 5 reports the row's offset from the first
+    /// row, as SwiftUI does: the row showing 6 is offset 1.
+    func testForEachRangeDeleteReportsOffsets() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            ForEachRangeDeleteTestFixture().Compose()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("row 6").performTouchInput { swipeLeft() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("range-delete-log").assertTextEquals("deleted: 1")
+        #endif
+    }
+
     /// Text that does not parse leaves a `TextField(value:format:)` value alone, and text that
     /// parses is written to it.
     func testFormattedTextFieldKeepsValueForUnparsableText() throws {
