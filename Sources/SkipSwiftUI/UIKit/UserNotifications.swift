@@ -478,9 +478,13 @@ public final class UNTimeIntervalNotificationTrigger: UNNotificationTrigger {
     /// The date a pending request fires, as SkipUI saved it when the request was scheduled.
     private let fireDate: Date?
 
-    public init(timeInterval: TimeInterval, repeats: Bool) {
+    public convenience init(timeInterval: TimeInterval, repeats: Bool) {
+        self.init(timeInterval: timeInterval, repeats: repeats, fireDate: nil)
+    }
+
+    init(timeInterval: TimeInterval, repeats: Bool, fireDate: Date?) {
         self.timeInterval = timeInterval
-        self.fireDate = nil
+        self.fireDate = fireDate
         super.init(repeats: repeats)
     }
 
@@ -495,7 +499,10 @@ public final class UNTimeIntervalNotificationTrigger: UNNotificationTrigger {
     }
 
     public func nextTriggerDate() -> Date? {
-        let now = Date()
+        return nextTriggerDate(at: Date())
+    }
+
+    func nextTriggerDate(at now: Date) -> Date? {
         guard let fireDate else {
             return now.addingTimeInterval(timeInterval)
         }
