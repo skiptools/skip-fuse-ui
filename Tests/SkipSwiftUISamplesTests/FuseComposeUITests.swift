@@ -9,6 +9,7 @@ import SkipSwiftUISamples
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsDisplayed
@@ -69,6 +70,22 @@ final class FuseComposeUITests: XCTestCase {
         if !mainActorRelaxed {
             throw XCTSkip("host Swift runtime lacks swift_task_checkIsolated_hook; bridged main-actor calls would trap")
         }
+    }
+
+    /// A calendar trigger crosses the bridge when it is scheduled and comes back with its pending request.
+    func testCalendarNotificationRequestRoundTrips() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            CalendarNotificationFixture().Compose()
+        }
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithText("scheduling").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithTag("calendar-request").assertTextEquals("9:30 repeats: true")
+        #endif
     }
 
     /// Smoke test: a bridged native view renders into the Compose tree at all.
