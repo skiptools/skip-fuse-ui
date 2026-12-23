@@ -302,3 +302,39 @@ public struct FormattedTextFieldTestFixture: View {
         }
     }
 }
+
+/// Sample: a scroll view that shows each phase it changes to, and its velocity as it starts to decelerate.
+public struct ScrollPhaseTestFixture: View {
+    @State var phases: [String] = []
+    @State var velocity = 0.0
+
+    public init() {
+    }
+
+    public var body: some View {
+        VStack {
+            Text(phases.joined(separator: " "))
+                .accessibilityIdentifier("scroll-phases")
+            Text(verbatim: "\(velocity)")
+                .accessibilityIdentifier("scroll-velocity")
+            ScrollView {
+                VStack(spacing: 0.0) {
+                    ForEach(0..<60) { index in
+                        Text("Row \(index)")
+                            .frame(height: 56.0)
+                    }
+                }
+            }
+            .accessibilityIdentifier("scroll-phase-scroller")
+            .onScrollPhaseChange { _, newPhase, context in
+                if newPhase == .decelerating {
+                    velocity = Double(context.velocity?.dy ?? 0.0)
+                }
+            }
+            .onScrollPhaseChange { _, newPhase in
+                phases.append(String(describing: newPhase))
+            }
+            .frame(height: 300.0)
+        }
+    }
+}
