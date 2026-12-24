@@ -73,9 +73,32 @@ import SkipUI
         case closeSubpath
     }
 
-    @available(*, unavailable)
     public func forEach(_ body: (Path.Element) -> Void) {
-        fatalError()
+        let values = Java_path.bridgedElements
+        var index = 0
+        func point() -> CGPoint {
+            defer { index += 2 }
+            return CGPoint(x: values[index], y: values[index + 1])
+        }
+        while index < values.count {
+            let kind = Int(values[index])
+            index += 1
+            switch kind {
+            case 0:
+                body(.move(to: point()))
+            case 1:
+                body(.line(to: point()))
+            case 2:
+                let control = point()
+                body(.quadCurve(to: point(), control: control))
+            case 3:
+                let control1 = point()
+                let control2 = point()
+                body(.curve(to: point(), control1: control1, control2: control2))
+            default:
+                body(.closeSubpath)
+            }
+        }
     }
 
     @available(*, unavailable)
