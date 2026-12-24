@@ -105,6 +105,47 @@ final class FuseComposeUITests: XCTestCase {
         #endif
     }
 
+    func testNativeLazyHStackInitialLayout() throws {
+        try checkNativeLazyScroll(container: 0, padded: false)
+    }
+
+    func testNativePaddedLazyHStackInitialLayout() throws {
+        try checkNativeLazyScroll(container: 0, padded: true)
+    }
+
+    func testNativeLazyHGridInitialLayout() throws {
+        try checkNativeLazyScroll(container: 1, padded: false)
+    }
+
+    func testNativePaddedLazyHGridInitialLayout() throws {
+        try checkNativeLazyScroll(container: 1, padded: true)
+    }
+
+    func testNativeLazyVStackInitialLayout() throws {
+        try checkNativeLazyScroll(container: 2, padded: false)
+    }
+
+    func testNativePaddedLazyVStackInitialLayout() throws {
+        try checkNativeLazyScroll(container: 2, padded: true)
+    }
+
+    func testNativeLazyVGridInitialLayout() throws {
+        try checkNativeLazyScroll(container: 3, padded: false)
+    }
+
+    func testNativePaddedLazyVGridInitialLayout() throws {
+        try checkNativeLazyScroll(container: 3, padded: true)
+    }
+
+    private func checkNativeLazyScroll(container: Int, padded: Bool) throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        assertNativeLazyScrollInitialLayout(composeRule, container, padded)
+        #endif
+    }
+
     /// Native truncation modifiers and environment values produce actual ellipses.
     func testTextTruncation() throws {
         #if !SKIP
