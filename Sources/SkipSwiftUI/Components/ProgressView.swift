@@ -212,6 +212,15 @@ public struct DefaultDateProgressLabel : View {
 }
 
 extension View {
+    #if os(Android)
+    /// Customize Material 3 indicators for descendant progress views.
+    nonisolated public func material3ProgressIndicator(_ options: @escaping (SkipUI.Material3ProgressIndicatorOptions) -> SkipUI.Material3ProgressIndicatorOptions) -> some View {
+        ModifierView(target: self) {
+            $0.Java_viewOrEmpty.bridgedMaterial3ProgressIndicator(options)
+        }
+    }
+    #endif
+
     nonisolated public func progressViewStyle<S>(_ style: S) -> some View where S : ProgressViewStyle {
         let styled = ModifierView(target: self) {
             $0.Java_viewOrEmpty.progressViewStyle(bridgedStyle: style.identifier)
@@ -227,3 +236,36 @@ extension View {
         return AnyView(styled)
     }
 }
+
+#if os(Android)
+extension SkipUI.Material3ProgressIndicatorOptions {
+    /// Gap between the indicator and its track, in dp.
+    public var gapSize: Float {
+        get { bridgedGapSize }
+        set { bridgedGapSize = newValue }
+    }
+    /// Distance between successive peaks, in dp.
+    public var wavelength: Float {
+        get { bridgedWavelength }
+        set { bridgedWavelength = newValue }
+    }
+    /// Speed in dp per second. The default is one wavelength per second.
+    public var waveSpeed: Float? {
+        get { bridgedWaveSpeed }
+        set { bridgedWaveSpeed = newValue }
+    }
+
+    /// Return a copy with the supplied options. A `nil` argument keeps the current setting.
+    /// To reset a custom speed to the default, assign `nil` to the copy’s `waveSpeed` property.
+    public func copy(
+        wavy: Bool? = nil,
+        gapSize: Float? = nil,
+        amplitude: ((Float) -> Float)? = nil,
+        indeterminateAmplitude: Float? = nil,
+        wavelength: Float? = nil,
+        waveSpeed: Float? = nil
+    ) -> SkipUI.Material3ProgressIndicatorOptions {
+        bridgedCopy(wavy: wavy, gapSize: gapSize, amplitude: amplitude, indeterminateAmplitude: indeterminateAmplitude, wavelength: wavelength, waveSpeed: waveSpeed)
+    }
+}
+#endif
