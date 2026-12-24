@@ -212,15 +212,22 @@ extension ScrollPhase : CustomDebugStringConvertible {
     }
 }
 
-public struct ScrollPhaseChangeContext {
-    @available(*, unavailable)
-    public var geometry: ScrollGeometry {
-        fatalError()
+extension ScrollPhase {
+    /// The phase with a `SkipUI.ScrollPhase` raw value.
+    init(bridgedRawValue: Int) {
+        self = [.idle, .tracking, .interacting, .decelerating, .animating][bridgedRawValue]
     }
+}
 
-    @available(*, unavailable)
-    public var velocity: CGVector? {
-        fatalError()
+public struct ScrollPhaseChangeContext {
+    public let geometry: ScrollGeometry
+    /// The velocity of the content in points per millisecond, which is zero except as the user flings it.
+    public let velocity: CGVector?
+
+    /// SkipUI's `ScrollGeometry.bridgedValues`, followed by the velocity's `dx` and `dy`.
+    init(bridgedValues values: [Double]) {
+        self.geometry = ScrollGeometry(bridgedValues: values)
+        self.velocity = CGVector(dx: values[12], dy: values[13])
     }
 }
 
@@ -690,6 +697,23 @@ extension View {
                     return
                 }
                 action(oldValue, newValue)
+            })
+        }
+    }
+
+    nonisolated public func onScrollPhaseChange(_ action: @escaping (_ oldPhase: ScrollPhase, _ newPhase: ScrollPhase) -> Void) -> some View {
+        return onScrollPhaseChange { oldPhase, newPhase, _ in
+            action(oldPhase, newPhase)
+        }
+    }
+
+    /// Calls `action` as a scroll view in this view starts and stops scrolling: when the user drags or flings it, and
+    /// when the app scrolls it with animation.
+    nonisolated public func onScrollPhaseChange(_ action: @escaping (_ oldPhase: ScrollPhase, _ newPhase: ScrollPhase, _ context: ScrollPhaseChangeContext) -> Void) -> some View {
+        return ModifierView(target: self) {
+            // The values are the old and new phases, followed by the context
+            $0.Java_viewOrEmpty.onScrollPhaseChange(bridgedAction: { values in
+                action(ScrollPhase(bridgedRawValue: Int(values[0])), ScrollPhase(bridgedRawValue: Int(values[1])), ScrollPhaseChangeContext(bridgedValues: Array(values.dropFirst(2))))
             })
         }
     }

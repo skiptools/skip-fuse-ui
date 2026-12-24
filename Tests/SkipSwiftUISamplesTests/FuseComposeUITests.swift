@@ -23,6 +23,9 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeWithVelocity
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -796,6 +799,28 @@ final class FuseComposeUITests: XCTestCase {
         #endif
     }
 
+    /// A fling reports its phases, and the velocity it starts with, to native `onScrollPhaseChange` actions.
+    func testScrollPhaseChangeReportsFling() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            ScrollPhaseTestFixture().Compose()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("scroll-phases").assertTextEquals("idle")
+
+        // Lift at 1 point per millisecond
+        composeRule.onNodeWithTag("scroll-phase-scroller").performTouchInput {
+            swipeWithVelocity(start: Offset(centerX, height * Float(0.75)), end: Offset(centerX, height * Float(0.25)), endVelocity: Float(1000.0) * density)
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("scroll-phases").assertTextEquals("idle interacting decelerating idle")
+        let velocity = composeRule.onNodeWithTag("scroll-velocity").fetchSemanticsNode().config[SemanticsProperties.Text].first().text
+        XCTAssertEqual(try XCTUnwrap(Double(velocity)), 1.0, accuracy: 0.2)
+        #endif
+    }
     /// A `TextField(value:format:)` cleared and left shows the value it still holds.
     func testFormattedTextFieldShowsValueWhenFocusLeaves() throws {
         #if !SKIP
