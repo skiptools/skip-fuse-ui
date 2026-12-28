@@ -526,12 +526,6 @@ extension View {
         }
     }
 
-    nonisolated public func lineLimit(_ limit: Range<Int>) -> some View {
-        return ModifierView(target: self) {
-            $0.Java_viewOrEmpty.lineLimit(bridgedMinimum: limit.lowerBound, maximum: limit.upperBound - 1)
-        }
-    }
-
     nonisolated public func lineLimit(_ limit: Int, reservesSpace: Bool) -> some View {
         return ModifierView(target: self) {
             $0.Java_viewOrEmpty.lineLimit(limit, reservesSpace: reservesSpace)
