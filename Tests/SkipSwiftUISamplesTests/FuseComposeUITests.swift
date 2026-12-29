@@ -95,6 +95,19 @@ final class FuseComposeUITests: XCTestCase {
         #endif
     }
 
+    /// A `TimelineView` redraws its content at each date of its schedule, and not while paused.
+    func testTimelineViewRedrawsOnItsSchedule() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            TimelineTestFixture().Compose()
+        }
+        assertTimelineRedraws(composeRule)
+        #endif
+    }
+
     /// Smoke test: a bridged native view renders into the Compose tree at all.
     func testNativeViewRenders() throws {
         #if !SKIP
