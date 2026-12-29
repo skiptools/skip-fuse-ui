@@ -189,6 +189,31 @@ final class FuseComposeUITests: XCTestCase {
         #endif
     }
 
+    /// `ContentUnavailableView` shows its label, description and actions in each of its forms.
+    func testContentUnavailableView() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            ContentUnavailableTestFixture().Compose()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("No Mail").assertIsDisplayed()
+        composeRule.onNodeWithText("New mail appears here.").assertIsDisplayed()
+        composeRule.onNodeWithTag("unavailable-retry").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Retried").assertIsDisplayed()
+        for texts in [["No Doses", "Logged doses appear here."], ["No Results for “zzz”", "Check the spelling or try a new search."], ["No Results", "Check the spelling or try a new search."]] {
+            composeRule.onNodeWithTag("unavailable-next").performClick()
+            composeRule.waitForIdle()
+            for text in texts {
+                composeRule.onNodeWithText(text).assertIsDisplayed()
+            }
+        }
+        #endif
+    }
+
     /// Custom button styles through the bridge: the native style body renders around the label,
     /// actions fire through both `ButtonStyle` and `PrimitiveButtonStyle`, and `@Environment`
     /// values declared on the style itself track the button's environment, whether `.disabled` is

@@ -72,19 +72,46 @@ public struct SearchSuggestionsPlacement : Equatable, Sendable {
 }
 
 public struct SearchUnavailableContent {
-    @available(*, unavailable)
     public struct Label : View {
-        public typealias Body = Never
+        let text: String?
+
+        public var body: some View {
+            if let text {
+                ContentUnavailableLabel(title: Text("No Results for “\(text)”"), icon: Image(systemName: "magnifyingglass"))
+            } else {
+                ContentUnavailableLabel(title: Text("No Results"), icon: Image(systemName: "magnifyingglass"))
+            }
+        }
     }
 
-    @available(*, unavailable)
     public struct Description : View {
-        public typealias Body = Never
+        public var body: some View {
+            Text("Check the spelling or try a new search.")
+        }
     }
 
-    @available(*, unavailable)
     public struct Actions : View {
-        public typealias Body = Never
+        public var body: some View {
+            EmptyView()
+        }
+    }
+}
+
+extension SearchUnavailableContent.Label : SkipUIBridging {
+    public var Java_view: any SkipUI.View {
+        return assumeMainActorUnchecked { body.Java_viewOrEmpty }
+    }
+}
+
+extension SearchUnavailableContent.Description : SkipUIBridging {
+    public var Java_view: any SkipUI.View {
+        return assumeMainActorUnchecked { body.Java_viewOrEmpty }
+    }
+}
+
+extension SearchUnavailableContent.Actions : SkipUIBridging {
+    public var Java_view: any SkipUI.View {
+        return assumeMainActorUnchecked { body.Java_viewOrEmpty }
     }
 }
 
