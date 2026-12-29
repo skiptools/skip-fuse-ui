@@ -143,25 +143,24 @@ struct SamplePrimitiveButtonStyle: PrimitiveButtonStyle {
     }
 }
 
-// Uncomment once a skip release bridges private state (skiptools/skip#757).
-//public struct PrivateCounterTestFixture: View {
-//    @State private var count = 0
-//    @Environment(\.layoutDirection) private var layoutDirection
-//
-//    public init() {
-//    }
-//
-//    public var body: some View {
-//        VStack {
-//            Text("count: \(count) dir: \(layoutDirection == .leftToRight ? "ltr" : "rtl")")
-//                .accessibilityIdentifier("private-counter-label")
-//            Button("increment") {
-//                count += 1
-//            }
-//            .accessibilityIdentifier("private-increment-button")
-//        }
-//    }
-//}
+public struct PrivateCounterTestFixture: View {
+    @State private var count = 0
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    public init() {
+    }
+
+    public var body: some View {
+        VStack {
+            Text("count: \(count) dir: \(layoutDirection == .leftToRight ? "ltr" : "rtl")")
+                .accessibilityIdentifier("private-counter-label")
+            Button("increment") {
+                count += 1
+            }
+            .accessibilityIdentifier("private-increment-button")
+        }
+    }
+}
 
 /// Observable model for the `@Observable` provenance samples.
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
@@ -283,6 +282,62 @@ public struct AndroidEquatableIdentityTestFixture: View {
                 model.title = "B"
             }
             .accessibilityIdentifier("android-equatable-identity-update")
+        }
+    }
+}
+
+/// Sample: a number field bound to an `Int` through `TextField(value:format:)`.
+public struct FormattedTextFieldTestFixture: View {
+    @State var dose = 7
+    @State var note = ""
+
+    public init() {
+    }
+
+    public var body: some View {
+        VStack {
+            TextField("Dose", value: $dose, format: .number)
+                .accessibilityIdentifier("dose-field")
+            TextField("Note", text: $note)
+                .accessibilityIdentifier("note-field")
+            Text("dose: \(dose)")
+                .accessibilityIdentifier("dose-value")
+        }
+    }
+}
+
+/// Sample: a scroll view that shows each phase it changes to, and its velocity as it starts to decelerate.
+public struct ScrollPhaseTestFixture: View {
+    @State var phases: [String] = []
+    @State var velocity = 0.0
+
+    public init() {
+    }
+
+    public var body: some View {
+        VStack {
+            Text(phases.joined(separator: " "))
+                .accessibilityIdentifier("scroll-phases")
+            Text(verbatim: "\(velocity)")
+                .accessibilityIdentifier("scroll-velocity")
+            ScrollView {
+                VStack(spacing: 0.0) {
+                    ForEach(0..<60) { index in
+                        Text("Row \(index)")
+                            .frame(height: 56.0)
+                    }
+                }
+            }
+            .accessibilityIdentifier("scroll-phase-scroller")
+            .onScrollPhaseChange { _, newPhase, context in
+                if newPhase == .decelerating {
+                    velocity = Double(context.velocity?.dy ?? 0.0)
+                }
+            }
+            .onScrollPhaseChange { _, newPhase in
+                phases.append(String(describing: newPhase))
+            }
+            .frame(height: 300.0)
         }
     }
 }

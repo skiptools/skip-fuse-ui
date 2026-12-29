@@ -9,6 +9,7 @@ import SkipSwiftUISamples
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsDisplayed
@@ -17,6 +18,19 @@ import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeWithVelocity
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import androidx.compose.foundation.layout.Row
@@ -65,6 +79,22 @@ final class FuseComposeUITests: XCTestCase {
         }
     }
 
+    /// A calendar trigger crosses the bridge when it is scheduled and comes back with its pending request.
+    func testCalendarNotificationRequestRoundTrips() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            CalendarNotificationFixture().Compose()
+        }
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithText("scheduling").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithTag("calendar-request").assertTextEquals("9:30 repeats: true")
+        #endif
+    }
+
     /// Smoke test: a bridged native view renders into the Compose tree at all.
     func testNativeViewRenders() throws {
         #if !SKIP
@@ -75,6 +105,20 @@ final class FuseComposeUITests: XCTestCase {
             LabelTestFixture().Compose()
         }
         composeRule.onNodeWithTag("native-label").assertIsDisplayed()
+        #endif
+    }
+
+    /// A native path's elements come back across the bridge, including a path combined by Android's operations.
+    func testPathElementsCrossTheBridge() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            PathElementsFixture().Compose()
+        }
+        composeRule.onNodeWithTag("path-drawn").assertTextEquals("M0,0 L10,0 Q20,0 20,10 C20,20 10,20 0,20 Z")
+        composeRule.onNodeWithTag("path-combined").assertTextEquals("1 contour, 8 corners")
         #endif
     }
 
@@ -223,27 +267,26 @@ final class FuseComposeUITests: XCTestCase {
         #endif
     }
 
-    // Uncomment once a skip release bridges private state (skiptools/skip#757).
-    //func testPrivateCounterIncrements() throws {
-    //    #if !SKIP
-    //    throw XCTSkip("Compose UI testing is Android-only")
-    //    #else
-    //    try requireBridgedMainActor()
-    //    composeRule.setContent {
-    //        PrivateCounterTestFixture().Compose()
-    //    }
-    //    composeRule.waitForIdle()
-    //    composeRule.onNodeWithTag("private-counter-label").assertTextEquals("count: 0 dir: ltr")
-    //
-    //    composeRule.onNodeWithTag("private-increment-button").performClick()
-    //    composeRule.waitForIdle()
-    //    composeRule.onNodeWithTag("private-counter-label").assertTextEquals("count: 1 dir: ltr")
-    //
-    //    composeRule.onNodeWithTag("private-increment-button").performClick()
-    //    composeRule.waitForIdle()
-    //    composeRule.onNodeWithTag("private-counter-label").assertTextEquals("count: 2 dir: ltr")
-    //    #endif
-    //}
+    func testPrivateCounterIncrements() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            PrivateCounterTestFixture().Compose()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("private-counter-label").assertTextEquals("count: 0 dir: ltr")
+    
+        composeRule.onNodeWithTag("private-increment-button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("private-counter-label").assertTextEquals("count: 1 dir: ltr")
+    
+        composeRule.onNodeWithTag("private-increment-button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("private-counter-label").assertTextEquals("count: 2 dir: ltr")
+        #endif
+    }
 
     /// Structural recomposition through the bridge: toggling native `@State` must insert
     /// and remove a node from the Compose tree, not just update values.
@@ -663,6 +706,195 @@ final class FuseComposeUITests: XCTestCase {
         composeRule.onNodeWithTag("snap-button").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("animated-rect").assertWidthIsEqualTo(300.0.dp)
+        #endif
+    }
+
+    /// A Picker over a range starting at 5, identified by element and without tags, shows and
+    /// writes the elements 5...9.
+    func testForEachRangePickerSelectsElements() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            ForEachRangePickerTestFixture().Compose()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("n7").assertIsSelected()
+        composeRule.onNodeWithText("n5").assertIsNotSelected()
+
+        composeRule.onNodeWithText("n9").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("range-picker-selection").assertTextEquals("selection: 9")
+        composeRule.onNodeWithText("n9").assertIsSelected()
+
+        composeRule.onNodeWithText("n5").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("range-picker-selection").assertTextEquals("selection: 5")
+        #endif
+    }
+
+    /// A menu Picker over a range starting at 1 labels itself with the selected element and
+    /// writes the element that is picked.
+    func testForEachRangeMenuPickerSelectsElements() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            ForEachRangeMenuPickerTestFixture().Compose()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("count 3").assertIsDisplayed()
+        composeRule.onNodeWithText("count 3").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("count 10").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("range-menu-picker-selection").assertTextEquals("selection: 10")
+        #endif
+    }
+
+    /// ForEach renders a range starting at 5, closed ranges, reversed arrays, slices and
+    /// enumerations, none of whose indices is an `Int` counted from zero.
+    func testForEachCollectionsRender() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            ForEachCollectionsTestFixture().Compose()
+        }
+        composeRule.waitForIdle()
+        for text in ["range 5", "range 6", "closed 1", "closed 3", "reversed e", "reversed a", "slice d", "slice e", "pair 0 a", "pair 4 e"] {
+            composeRule.onNodeWithText(text).assertExists()
+        }
+        composeRule.onNodeWithText("slice c").assertDoesNotExist()
+        composeRule.onNodeWithText("range 7").assertDoesNotExist()
+        #endif
+    }
+
+    /// Two sibling ForEach ranges over the same numbers render side by side in one List.
+    func testForEachSiblingRangesInList() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            ForEachSiblingRangesTestFixture().Compose()
+        }
+        composeRule.waitForIdle()
+        for text in ["first 0", "first 1", "second 0", "second 1"] {
+            composeRule.onNodeWithText(text).assertExists()
+        }
+        #endif
+    }
+
+    /// Swiping to delete a row of a slice that starts at index 2 reports the row's offset from
+    /// the first row, as SwiftUI does.
+    func testForEachSliceDeleteReportsOffsets() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            ForEachSliceDeleteTestFixture().Compose()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("row d").performTouchInput { swipeLeft() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("slice-delete-log").assertTextEquals("deleted: 1")
+        composeRule.onNodeWithText("row d").assertDoesNotExist()
+        composeRule.onNodeWithText("row c").assertExists()
+        composeRule.onNodeWithText("row e").assertExists()
+        #endif
+    }
+
+    /// Swiping to delete a row of a range that starts at 5 reports the row's offset from the first
+    /// row, as SwiftUI does: the row showing 6 is offset 1.
+    func testForEachRangeDeleteReportsOffsets() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            ForEachRangeDeleteTestFixture().Compose()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("row 6").performTouchInput { swipeLeft() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("range-delete-log").assertTextEquals("deleted: 1")
+        #endif
+    }
+
+    /// Text that does not parse leaves a `TextField(value:format:)` value alone and stays on
+    /// screen as typed while the field has focus, and text that parses is written to the value.
+    func testFormattedTextFieldKeepsValueForUnparsableText() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            FormattedTextFieldTestFixture().Compose()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("dose-field").performClick()
+        composeRule.onNodeWithTag("dose-field").performTextReplacement("")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("dose-value").assertTextEquals("dose: 7")
+        composeRule.onNodeWithTag("dose-field").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+
+        composeRule.onNodeWithTag("dose-field").performTextReplacement("7.")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("dose-value").assertTextEquals("dose: 7")
+        composeRule.onNodeWithTag("dose-field").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("7.")))
+
+        composeRule.onNodeWithTag("dose-field").performTextReplacement("12")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("dose-value").assertTextEquals("dose: 12")
+        #endif
+    }
+
+    /// A fling reports its phases, and the velocity it starts with, to native `onScrollPhaseChange` actions.
+    func testScrollPhaseChangeReportsFling() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            ScrollPhaseTestFixture().Compose()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("scroll-phases").assertTextEquals("idle")
+
+        // Lift at 1 point per millisecond
+        composeRule.onNodeWithTag("scroll-phase-scroller").performTouchInput {
+            swipeWithVelocity(start: Offset(centerX, height * Float(0.75)), end: Offset(centerX, height * Float(0.25)), endVelocity: Float(1000.0) * density)
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("scroll-phases").assertTextEquals("idle interacting decelerating idle")
+        let velocity = composeRule.onNodeWithTag("scroll-velocity").fetchSemanticsNode().config[SemanticsProperties.Text].first().text
+        XCTAssertEqual(try XCTUnwrap(Double(velocity)), 1.0, accuracy: 0.2)
+        #endif
+    }
+    /// A `TextField(value:format:)` cleared and left shows the value it still holds.
+    func testFormattedTextFieldShowsValueWhenFocusLeaves() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            FormattedTextFieldTestFixture().Compose()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("dose-field").performClick()
+        composeRule.onNodeWithTag("dose-field").performTextReplacement("")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("dose-field").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+
+        composeRule.onNodeWithTag("note-field").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("dose-value").assertTextEquals("dose: 7")
+        composeRule.onNodeWithTag("dose-field").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("7")))
         #endif
     }
 }
