@@ -133,6 +133,17 @@ final class FuseComposeUITests: XCTestCase {
         #endif
     }
 
+    /// Native `accessibilityElement(children:)` combines, hides or groups the children TalkBack reads.
+    func testAccessibilityElement() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent { AccessibilityElementTestFixture().Compose() }
+        assertAccessibilityElements(composeRule)
+        #endif
+    }
+
     /// Real native attributed values cross the bridge, render as spans, and retain links.
     func testAttributedText() throws {
         #if !SKIP
