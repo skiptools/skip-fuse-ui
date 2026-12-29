@@ -3,8 +3,8 @@ import SkipFuse
 import SkipUI
 
 public struct Label<Title, Icon> where Title : View, Icon : View {
-    private let title: Title
-    private let icon: Icon
+    let title: Title
+    let icon: Icon
 
     public init(@ViewBuilder title: () -> Title, @ViewBuilder icon: () -> Icon) {
         self.title = title()
