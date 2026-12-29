@@ -15,14 +15,16 @@ import SkipUI
 struct FontSpec: Hashable, Sendable {
     let type: FontType
     var isItalic: Bool
+    var isMonospacedDigit: Bool
     var weight: Font.Weight?
     var design: Font.Design?
     var size: CGFloat?
     var scaledBy: CGFloat?
 
-    init(_ type: FontType, isItalic: Bool = false, weight: Font.Weight? = nil, design: Font.Design? = nil, size: CGFloat? = nil, scaledBy: CGFloat? = nil) {
+    init(_ type: FontType, isItalic: Bool = false, isMonospacedDigit: Bool = false, weight: Font.Weight? = nil, design: Font.Design? = nil, size: CGFloat? = nil, scaledBy: CGFloat? = nil) {
         self.type = type
         self.isItalic = isItalic
+        self.isMonospacedDigit = isMonospacedDigit
         self.weight = weight
         self.design = design
         self.size = size
@@ -46,6 +48,9 @@ struct FontSpec: Hashable, Sendable {
         }
         if isItalic {
             font = font.italic()
+        }
+        if isMonospacedDigit {
+            font = font.monospacedDigit()
         }
         if let weight {
             font = font.weight(bridgedWeight: weight.value)
@@ -130,9 +135,10 @@ extension Font {
         fatalError()
     }
 
-    @available(*, unavailable)
     public func monospacedDigit(_ isActive: Bool = true) -> Font {
-        fatalError()
+        var spec = self.spec
+        spec.isMonospacedDigit = isActive
+        return Font(spec: spec)
     }
 
     public func weight(_ weight: Font.Weight) -> Font {

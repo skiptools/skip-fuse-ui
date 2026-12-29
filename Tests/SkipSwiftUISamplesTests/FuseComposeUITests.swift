@@ -133,6 +133,17 @@ final class FuseComposeUITests: XCTestCase {
         #endif
     }
 
+    /// Native `monospacedDigit()` on `Text`, `Font` and a container reaches the laid-out text style.
+    func testMonospacedDigit() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent { MonospacedDigitTestFixture().Compose() }
+        assertMonospacedDigits(composeRule)
+        #endif
+    }
+
     /// Real native attributed values cross the bridge, render as spans, and retain links.
     func testAttributedText() throws {
         #if !SKIP
