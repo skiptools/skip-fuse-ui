@@ -1,5 +1,6 @@
 // Copyright 2026 Skip
-import SwiftUI
+import SkipFuse
+import SkipSwiftUI
 
 public struct ModifierContentFixture: View {
     @State var count = 0
