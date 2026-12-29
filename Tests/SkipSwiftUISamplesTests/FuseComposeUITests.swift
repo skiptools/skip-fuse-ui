@@ -29,6 +29,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -121,6 +123,30 @@ final class FuseComposeUITests: XCTestCase {
         composeRule.onNodeWithTag("path-combined").assertTextEquals("1 contour, 8 corners")
         #endif
     }
+
+    /// Native accessibility hints label the click action, which TalkBack reads as "Double-tap to <hint>".
+    func testAccessibilityHintsLabelTheClickAction() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            AccessibilityHintTestFixture().Compose()
+        }
+        composeRule.onNodeWithTag("hint-text", useUnmergedTree: true).assert(clickLabel("Removes the dose"))
+        composeRule.onNodeWithTag("hint-key", useUnmergedTree: true).assert(clickLabel("Moves the dose to the archive"))
+        composeRule.onNodeWithTag("hint-string", useUnmergedTree: true).assert(clickLabel("Sends the dose to a friend"))
+        composeRule.onNodeWithTag("hint-disabled", useUnmergedTree: true).assert(clickLabel(nil))
+        #endif
+    }
+
+    #if SKIP
+    private func clickLabel(_ label: String?) -> SemanticsMatcher {
+        return SemanticsMatcher("click action label is \(label ?? "absent")") { node in
+            node.config.getOrNull(SemanticsActions.OnClick)?.label == label
+        }
+    }
+    #endif
 
     /// Native truncation modifiers and environment values produce actual ellipses.
     func testTextTruncation() throws {
