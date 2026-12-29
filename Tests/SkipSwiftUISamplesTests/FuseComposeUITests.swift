@@ -166,6 +166,19 @@ final class FuseComposeUITests: XCTestCase {
         #endif
     }
 
+    /// `Color.mix` draws in the requested color space, and mixes scheme colors as they resolve.
+    func testColorMixDrawsMixedColors() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            ColorMixTestFixture().Compose()
+        }
+        assertColorMixes(composeRule)
+        #endif
+    }
+
     /// State-driven text updates through the bridge: each click increments native `@State`
     /// and the recomposed label must reflect the new value.
     func testCounterIncrements() throws {

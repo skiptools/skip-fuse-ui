@@ -64,6 +64,7 @@ enum ColorType : Hashable, Sendable {
     case named(String, Bundle?)
     case systemBackground
     indirect case saturate(ColorSpec, Double)
+    indirect case mix(ColorSpec, ColorSpec, Double, Gradient.ColorSpace)
 }
 
 extension Color : View {
@@ -127,6 +128,8 @@ extension Color : SkipUIBridging {
             SkipUI.Color._background
         case .saturate(let spec, let multiplier):
             Java_color(for: spec).saturate(by: multiplier)
+        case .mix(let spec, let other, let fraction, let colorSpace):
+            Java_color(for: spec).mix(with: Java_color(for: other), by: fraction, bridgedColorSpace: colorSpace.identifier)
         }
         guard spec.opacity != 1.0 else {
             return color
@@ -240,9 +243,8 @@ extension Color {
         return Color(spec: spec)
     }
 
-    @available(*, unavailable)
     public func mix(with rhs: Color, by fraction: Double, in colorSpace: Gradient.ColorSpace = .perceptual) -> Color {
-        fatalError()
+        return Color(spec: .init(.mix(spec, rhs.spec, fraction, colorSpace)))
     }
 }
 

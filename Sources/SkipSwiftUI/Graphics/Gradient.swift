@@ -35,8 +35,10 @@ import SkipUI
 
 extension Gradient {
     public struct ColorSpace : Hashable, Sendable {
-        public static let device = ColorSpace()
-        public static let perceptual = ColorSpace()
+        let identifier: Int // For bridging
+
+        public static let device = ColorSpace(identifier: 0)
+        public static let perceptual = ColorSpace(identifier: 1)
     }
 
     public func colorSpace(_ space: Gradient.ColorSpace) -> AnyGradient {
