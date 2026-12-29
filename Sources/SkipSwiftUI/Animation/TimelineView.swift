@@ -22,6 +22,17 @@ extension TimelineSchedule {
     func nextDate(after date: Date) -> Date? {
         return entries(from: date, mode: .normal).first { $0 > date }
     }
+
+    /// The values whose change restarts the timeline: an animation paused or resumed, a new
+    /// interval. A periodic schedule's start date is left out, because `.periodic(from: .now, by:)`
+    /// written in a body takes a new start date on every render, and restarting on it would move
+    /// the next date an interval out each time the surrounding view renders.
+    var restartKey: String {
+        if let periodic = self as? PeriodicTimelineSchedule {
+            return "periodic \(periodic.interval)"
+        }
+        return String(describing: self)
+    }
 }
 
 extension TimelineSchedule where Self == PeriodicTimelineSchedule {
@@ -55,7 +66,7 @@ extension TimelineSchedule {
 /// Dates a fixed interval apart, aligned to a start date.
 public struct PeriodicTimelineSchedule : TimelineSchedule, Sendable {
     private let startDate: Date
-    private let interval: TimeInterval
+    fileprivate let interval: TimeInterval
 
     public init(from startDate: Date, by interval: TimeInterval) {
         self.startDate = startDate
@@ -191,9 +202,7 @@ extension TimelineView : SkipUIBridging {
     public var Java_view: any SkipUI.View {
         let schedule = self.schedule
         let content = self.content
-        // A change to the schedule's values restarts the timeline, such as an animation
-        // schedule that is paused or resumed.
-        return SkipUI.TimelineView(bridgedNextDate: { schedule.nextDate(after: $0) }, bridgedScheduleKey: String(describing: schedule), bridgedContent: { date in
+        return SkipUI.TimelineView(bridgedNextDate: { schedule.nextDate(after: $0) }, bridgedScheduleKey: schedule.restartKey, bridgedContent: { date in
             (content(TimelineViewDefaultContext(date: date, cadence: .live)) as? any View)?.Java_viewOrEmpty ?? SkipUI.EmptyView()
         })
     }

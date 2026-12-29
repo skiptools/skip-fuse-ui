@@ -47,8 +47,13 @@ final class TimelineScheduleTests: XCTestCase {
     }
 
     func testScheduleChangesAreVisibleToTheTimeline() {
-        XCTAssertNotEqual(String(describing: AnimationTimelineSchedule.animation(paused: true)), String(describing: AnimationTimelineSchedule.animation(paused: false)))
-        XCTAssertEqual(String(describing: PeriodicTimelineSchedule.periodic(from: start, by: 1.0)), String(describing: PeriodicTimelineSchedule.periodic(from: start, by: 1.0)))
+        XCTAssertNotEqual(AnimationTimelineSchedule.animation(paused: true).restartKey, AnimationTimelineSchedule.animation(paused: false).restartKey)
+        XCTAssertNotEqual(PeriodicTimelineSchedule.periodic(from: start, by: 1.0).restartKey, PeriodicTimelineSchedule.periodic(from: start, by: 2.0).restartKey)
+    }
+
+    func testPeriodicScheduleRebuiltWithANewStartKeepsTheTimeline() {
+        // `.periodic(from: .now, by: 60)` in a body takes a new start date on each render.
+        XCTAssertEqual(PeriodicTimelineSchedule.periodic(from: start, by: 60.0).restartKey, PeriodicTimelineSchedule.periodic(from: start.addingTimeInterval(1.0), by: 60.0).restartKey)
     }
     #endif
 }
