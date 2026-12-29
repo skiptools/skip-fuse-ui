@@ -153,9 +153,14 @@ extension Binding {
         fatalError()
     }
 
-    @available(*, unavailable)
-    public func animation(_ animation: Any? = nil /* Animation? = .default */) -> Binding<Value> {
-        fatalError()
+    /// A binding whose writes run inside `withAnimation(animation)`, so the views that read the
+    /// value animate to it.
+    public func animation(_ animation: Animation? = .default) -> Binding<Value> {
+        return Binding(get: get, set: { newValue in
+            withAnimation(animation) {
+                set(newValue)
+            }
+        })
     }
 }
 

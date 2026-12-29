@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
@@ -649,6 +650,41 @@ final class FuseComposeUITests: XCTestCase {
         }
     }
     #endif
+
+    /// A write through `Binding.animation(_:)` interpolates, while a plain write to the same state snaps.
+    func testBindingAnimationAnimatesItsWrites() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            BindingAnimationTestFixture().Compose()
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("binding-animated-rect").assertWidthIsEqualTo(100.0.dp)
+
+        composeRule.onNode(isToggleable()).performClick()
+        composeRule.mainClock.advanceTimeBy(48)
+        composeRule.waitForIdle()
+        let startWidth = composeRule.onNodeWithTag("binding-animated-rect").getUnclippedBoundsInRoot().width.value
+        XCTAssertLessThan(Double(startWidth), 200.0, "a write through the animated binding should interpolate, not snap")
+
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("binding-animated-rect").assertWidthIsAtLeast(150.0.dp)
+
+        composeRule.mainClock.advanceTimeBy(700)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("binding-animated-rect").assertWidthIsEqualTo(300.0.dp)
+
+        composeRule.onNodeWithTag("binding-snap-button").performClick()
+        composeRule.mainClock.advanceTimeBy(48)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("binding-animated-rect").assertWidthIsEqualTo(100.0.dp)
+        #endif
+    }
 
     /// A plain toggle with no withAnimation must land at the target without interpolation.
     func testPlainToggleSnaps() throws {
