@@ -292,20 +292,74 @@ extension EnvironmentValues {
     nonisolated(unsafe) private static var _nextKey = 0
 }
 
+/// Shares one `EnvironmentSupport` per custom environment key and value.
+///
+/// `EnvironmentSupport` has no `equals`, so Compose sees every new instance as a changed
+/// `compositionLocalOf` value and invalidates every reader, even when the Swift value is the same.
+/// Reference values are identified by object identity, looked up through `Optional`, and `Hashable`
+/// values by equality. Other values have nothing to identify them by and get a new support each time.
+enum EnvironmentSupportCache {
+    private struct Key : Hashable {
+        let key: String
+        let value: AnyHashable
+    }
+
+    /// Entries retain their values, so the cache is cleared when it reaches this size.
+    private static let limit = 512
+    nonisolated(unsafe) private static var entries: [Key: EnvironmentSupport] = [:]
+
+    static func support<V>(key: String, value: V) -> EnvironmentSupport {
+        let identity: AnyHashable
+        if let object = referenceObject(value) {
+            identity = AnyHashable(ObjectIdentifier(object))
+        } else if let hashable = value as? AnyHashable {
+            identity = hashable
+        } else {
+            return EnvironmentSupport(valueHolder: SwiftObjectPointer.pointer(to: Box(value), retain: true))
+        }
+        let cacheKey = Key(key: key, value: identity)
+        if let support = entries[cacheKey] {
+            return support
+        }
+        let support = EnvironmentSupport(valueHolder: SwiftObjectPointer.pointer(to: Box(value), retain: true))
+        if entries.count >= limit {
+            entries.removeAll(keepingCapacity: true)
+        }
+        entries[cacheKey] = support
+        return support
+    }
+
+    /// The class instance a value is or wraps in an `Optional`. `as? AnyObject` would box a value type instead.
+    private static func referenceObject(_ value: Any) -> AnyObject? {
+        if type(of: value) is AnyClass {
+            return value as AnyObject
+        }
+        let mirror = Mirror(reflecting: value)
+        guard mirror.displayStyle == .optional, let wrapped = mirror.children.first?.value else {
+            return nil
+        }
+        return referenceObject(wrapped)
+    }
+}
+
 extension View {
     nonisolated public func environment<V>(_ keyPath: WritableKeyPath<EnvironmentValues, V>, _ value: V) -> some View {
+        // The value is fixed for this modifier, so keep its support when Compose evaluates it again
+        let cachedSupport = Box<EnvironmentSupport?>(nil)
         return ModifierView(target: self) {
             let key = EnvironmentValues.key(for: keyPath)
             let view = $0.Java_viewOrEmpty
-            if key.hasPrefix("userkey:") {
-                let ptr = SwiftObjectPointer.pointer(to: Box(value), retain: true)
-                let support = EnvironmentSupport(valueHolder: ptr)
-                return view.environment(bridgedKey: key, value: support)
+            let support: EnvironmentSupport
+            if let cached = cachedSupport.value {
+                support = cached
+            } else if key.hasPrefix("userkey:") {
+                support = EnvironmentSupportCache.support(key: key, value: value)
             } else {
                 let value = EnvironmentValues.bridgeBuiltin(key: key, value: value)
-                let support = EnvironmentSupport(builtinValue: value)
-                return view.environment(bridgedKey: key, value: support)
+                support = EnvironmentSupport(builtinValue: value)
             }
+            cachedSupport.value = support
+            return view.environment(bridgedKey: key, value: support)
         }
     }
 
