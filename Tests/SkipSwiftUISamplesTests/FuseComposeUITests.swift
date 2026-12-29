@@ -108,6 +108,20 @@ final class FuseComposeUITests: XCTestCase {
         #endif
     }
 
+    func testModifierContentInADeferredClosure() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            ModifierContentFixture().Compose()
+        }
+        composeRule.onNodeWithTag("modified").assertTextEquals("count: 0")
+        composeRule.onNodeWithTag("increment").performClick()
+        composeRule.onNodeWithTag("modified").assertTextEquals("count: 1")
+        #endif
+    }
+
     /// A native path's elements come back across the bridge, including a path combined by Android's operations.
     func testPathElementsCrossTheBridge() throws {
         #if !SKIP
