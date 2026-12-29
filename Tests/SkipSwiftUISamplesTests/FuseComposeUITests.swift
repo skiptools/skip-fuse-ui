@@ -668,6 +668,19 @@ final class FuseComposeUITests: XCTestCase {
         #endif
     }
 
+    /// `.tertiary` and `.quaternary` draw the primary content color at lower opacities than `.secondary`.
+    func testHierarchicalStyleOpacities() throws {
+        #if !SKIP
+        throw XCTSkip("Compose UI testing is Android-only")
+        #else
+        try requireBridgedMainActor()
+        composeRule.setContent {
+            HierarchicalStylesTestFixture().Compose()
+        }
+        assertHierarchicalStyleOpacities(composeRule)
+        #endif
+    }
+
     /// A Picker over a range starting at 5, identified by element and without tags, shows and
     /// writes the elements 5...9.
     func testForEachRangePickerSelectsElements() throws {
