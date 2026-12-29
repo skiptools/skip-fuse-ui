@@ -47,6 +47,29 @@ public struct AnimatedSquaresTestFixture: View {
     }
 }
 
+/// Sample: a rect whose width follows a toggle bound through `Binding.animation(_:)`, and a
+/// button that writes the same state without animation.
+public struct BindingAnimationTestFixture: View {
+    @State var wide = false
+
+    public init() {
+    }
+
+    public var body: some View {
+        VStack {
+            Color.red
+                .frame(width: wide ? 300.0 : 100.0, height: 50.0)
+                .accessibilityIdentifier("binding-animated-rect")
+            Toggle("Wide", isOn: $wide.animation(.linear(duration: 1.0)))
+                .accessibilityIdentifier("binding-animated-toggle")
+            Button("snap") {
+                wide.toggle()
+            }
+            .accessibilityIdentifier("binding-snap-button")
+        }
+    }
+}
+
 /// Minimal static sample for smoke-testing that a bridged native view renders.
 public struct LabelTestFixture: View {
     public init() {
