@@ -383,7 +383,17 @@ extension View {
     nonisolated public func onChange<V>(of value: V, initial: Bool = false, _ action: @escaping (_ oldValue: V, _ newValue: V) -> Void) -> some View where V : Equatable {
         return ModifierView(target: self) {
             $0.Java_viewOrEmpty.onChange(of: Java_swiftEquatable(for: value), initial: initial) { oldValue, newValue in
-                action(oldValue.base as! V, newValue.base as! V)
+                let newValue = newValue.base as! V
+                // A view swapped in at the same Compose position (an if/else branch: the AnyView
+                // adds no key) inherits the old view's remembered value, possibly of another type,
+                // and its spent `initial` flag. It is this view's first appearance: no change.
+                guard let oldValue = oldValue.base as? V else {
+                    if initial {
+                        action(newValue, newValue)
+                    }
+                    return
+                }
+                action(oldValue, newValue)
             }
         }
     }
@@ -408,7 +418,10 @@ extension View {
                 let proxy = GeometryProxy(javaProxy: jproxy)
                 return Java_swiftEquatable(for: transform(proxy))
             }) { (oldValue: SwiftEquatable, newValue: SwiftEquatable) in
-                action(oldValue.base as! T, newValue.base as! T)
+                let newValue = newValue.base as! T
+                // As in `onChange`: a value inherited from a swapped-out view may be of another
+                // type; report a first measurement, as SkipUI does with no previous value.
+                action(oldValue.base as? T ?? newValue, newValue)
             }
         }
     }
